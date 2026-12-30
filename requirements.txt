@@ -1,0 +1,6 @@
+pdfplumber
+pandas
+rapidfuzz
+sentence-transformers
+openpyxl
+jupyter

@@ -1,81 +1,64 @@
-# 📄 Automated Resume Parsing and Job Fit Prediction
+# Automated Resume Parsing and Job Fit Scoring
 
-##  Project Overview
-This project is an end-to-end system that parses resumes in PDF format, extracts structured information, and matches candidate profiles against job descriptions using semantic similarity. The final output is a detailed Excel report ranking resumes based on how well they fit the job requirements.
+Reads resumes in PDF format, pulls out the key details, looks up the college tier, and scores how closely each resume matches a job description. The result is a ranked Excel file.
 
----
+```mermaid
+flowchart LR
+    P[PDF resumes] --> T[Extract text: pdfplumber]
+    T --> R[Find fields: regex]
+    R --> F[College tier: fuzzy matching]
+    T --> E[Sentence embeddings: all-MiniLM-L6-v2]
+    J[Job description] --> E
+    E --> C[Cosine similarity]
+    F --> X[Ranked Excel report]
+    C --> X
+```
 
-##  Problem Solved
-Recruiters often receive thousands of resumes per role. Manually screening them is time-consuming and error-prone. This system automates:
+## How it works
 
-- Resume parsing (education, experience, projects, etc.)
-- College tier classification (Tier 1/2/3)
-- Project extraction
-- Semantic job-resume matching
-- Outputting an Excel report with job-fit probability
+1. **Extract** the text of every PDF in the folder.
+2. **Parse** institute, CGPA, year, branch and projects with regular expressions.
+3. **Look up the college tier** in a list of 986 Indian institutions. Exact matching found nothing, so the notebook uses fuzzy matching with a cut-off of 85.
+4. **Score the match** between the resume and the job description with sentence embeddings and cosine similarity.
+5. **Export** everything to Excel, best match first.
 
----
+## Results on the 8 sample resumes
 
-##  Tech Stack
+- Match scores run from 29 to 51 out of 100 against the Machine Learning Engineer job description.
+- Three of the eight resumes get a college tier. The others stay "Unknown", because the college is not in the list or is written too differently.
 
-- Python
-- `pdfplumber` or `PyMuPDF` for PDF parsing
-- `fuzzywuzzy` for fuzzy string matching
-- `pandas` for data processing
-- `sentence-transformers` (BERT) for semantic similarity
-- `openpyxl` for Excel export
+## Run it
 
----
+```bash
+git clone https://github.com/Aaisha-Rani/resume-parsing.git
+cd resume-parsing
+pip install -r requirements.txt
+jupyter notebook ResumeParser11.ipynb
+```
 
-##  Key Features
+To use your own files, put the PDFs in a folder and change `resume_folder` in the notebook. The first run downloads the embedding model.
 
-- Parses resumes from a folder of PDFs
-- Extracts key fields: Institute, Year, CGPA, Branch, Experience, Projects
-- Maps colleges to tiers using fuzzy matching
-- Uses BERT to compute job fit score
-- Exports all results to Excel
+## Files
 
----
+| File | What it is |
+|---|---|
+| `ResumeParser11.ipynb` | The whole pipeline |
+| `dataset_used/*.pdf` | Sample resumes |
+| `dataset_used/Job_Description1.csv` | Five job descriptions, the first one is used |
+| `dataset_used/Indian Institution Tier - New 2023-1-15.csv` | College tiers |
 
-##  Why These Tools Were Chosen
+## Why these tools
 
-### ✅ PDF Parsing: `pdfplumber`
-Chosen for accurate and lightweight extraction of text from PDFs. It works well for standard resume layouts.
+- **pdfplumber** handles standard resume layouts well. It can't read scanned images.
+- **rapidfuzz** copes with different spellings of the same college.
+- **Sentence embeddings** compare meaning and not only keywords, and need no labelled hiring data.
 
-### ✅ Fuzzy Matching: `fuzzywuzzy`
-Used to robustly match institute names from resumes to those in the college tier dataset. This handles abbreviations, typos, and formatting inconsistencies.
+## Good to know
 
-### ✅ Semantic Matching: BERT via `sentence-transformers`
-BERT was chosen because it captures the **meaning** of text, not just keywords. This allows for accurate matching between resumes and job descriptions, even when phrased differently.
+- The score is a text similarity, not the chance of doing well in the job, even though the column is called `Job_Fit_Probability`.
+- Resume layouts vary, so the regular expressions miss some fields. `Year` is simply the first year in the text.
+- College tier can disadvantage good candidates from less known colleges. It is shown for information and is not part of the score. Don't use this to reject people without a human review. My [AI governance frameworks](https://github.com/Aaisha-Rani/ai-governance-frameworks) repo covers these risks.
 
-### ✅ Why Not Traditional ML?
-Machine learning models like Random Forest require large labeled datasets. Since we don't have resume/job outcome labels, a pre-trained model like BERT is more suitable and ready-to-use.
+## Author
 
----
-
-## 📊 Project Workflow
-
-1. **Extract text from PDF resumes**
-2. **Parse fields** using regex and string rules
-3. **Map institutes to tiers** using fuzzy matching
-4. **Load job description** from CSV
-5. **Use BERT to compute cosine similarity** between resume and JD
-6. **Store similarity as Job_Fit_Probability (%)**
-7. **Export to Excel** with all extracted fields
-
-
----
-
-## 🌟 Author
-
-Developed by **Aaisha Rani**
-
-Feel free to connect on:
-
-- [LinkedIn](https://www.linkedin.com/in/aaisha-rani-499a5a128/)
-- [GitHub](https://github.com/Aaisha-Rani/)
-  
-
----
-
-
+**Aaisha Rani** · [LinkedIn](https://www.linkedin.com/in/aaisha-rani-499a5a128/) · [GitHub](https://github.com/Aaisha-Rani/)
